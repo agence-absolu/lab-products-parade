@@ -89,15 +89,20 @@ const SCENE = { play: 3.2, rewind: 1.5 };
 // (roll : amplitude, longueur d'onde en pas, elle évolue quand ils
 // défilent), une dérive lente propre à chaque produit (drift : amplitude,
 // vitesses extrêmes en rad/s) et une légère bascule avant-arrière (pitch).
-// Mouvement : poursuite de la cible
-// (raideur, /s), élan au lâcher (en pas, borné), molette (pas par pixel
+// Mouvement : rattrapage de la cible
+// en scrub (s), élan au lâcher (en pas, borné), molette (pas par pixel
 // défilé, élan du calage), inclinaison et rotation propres selon la vitesse
 // (rad par pas/s, bornées). start : produit au centre à l'ouverture.
 const PARADE = {
   amplitude: 0.07,
   center: 0.05,
   flick: 0.3,
-  follow: 7,
+  // rattrapage de la cible (s, easing) : le défilé ne suit ni le doigt ni
+  // la molette au pixel près, il les rejoint. Réglage d'agrumeafarm.it
+  // (Lenis : duration 1,2, easing 1,001 − 2^(−10t), soit expo.out) : 90 %
+  // du chemin en 0,4 s, puis une longue approche ; avec l'inertie d'un pavé
+  // tactile (chaque événement relance le rattrapage), ≈ 2 s ressenties
+  scrub: { duration: 1.2, ease: 'expo.out' },
   height: 0.53,
   lean: { max: 0.35, perSpeed: 0.09 },
   length: 2.6,
@@ -226,6 +231,9 @@ export default class CoffretReveal {
     // défilé : avancement (en produits, sans borne : la boucle est faite au
     // placement), cible vers laquelle il glisse, vitesse lissée (produits/s)
     this.parade = { offset: PARADE.start, target: PARADE.start, vel: 0 };
+    // scrub : chaque nouvelle cible relance le rattrapage (PARADE.scrub),
+    // sans à-coup si la cible change en route
+    this.scrubTo = gsap.quickTo(this.parade, 'offset', { duration: this.reduce ? 0 : PARADE.scrub.duration, ease: PARADE.scrub.ease });
 
     // fiche produit : volet, flèches, fermeture
     this.text = container.querySelector('.CoffretReveal-text');
@@ -523,15 +531,21 @@ export default class CoffretReveal {
     this.container.classList.toggle('is-viewing', !!this.current);
   }
 
+  /* Défilé : nouvelle cible, que l'avancement rejoint en scrub. */
+  aimParade(target) {
+    this.parade.target = target;
+    this.scrubTo(target);
+  }
+
   /* Défilé : un produit de plus ou de moins, depuis le produit calé. */
   stepParade(step) {
-    this.parade.target = Math.round(this.parade.target) + step;
+    this.aimParade(Math.round(this.parade.target) + step);
   }
 
   /* Défilé : amène ce produit au centre, par le plus court. */
   centerOn(prod) {
     const { parade } = this;
-    parade.target = Math.round(parade.target + wrap(prod.i - parade.target, this.products.length));
+    this.aimParade(Math.round(parade.target + wrap(prod.i - parade.target, this.products.length)));
   }
 
   /* Produit calé au centre du défilé (ou qui va l'être). */
@@ -771,14 +785,11 @@ export default class CoffretReveal {
     this.render(0);
   }
 
-  /* Défilé : l'avancement glisse vers sa cible (sauf pendant un glisser,
-     où il suit le doigt), la vitesse lissée sert aux inclinaisons ; puis la
-     place de chaque produit, sur la vague. */
+  /* Défilé : l'avancement rejoint sa cible en scrub (aimParade), la
+     vitesse lissée sert aux inclinaisons ; puis la place de chaque
+     produit, sur la vague. */
   updateParade(dt, time) {
     const { parade, products } = this;
-    if (!parade.dragging && dt > 0) {
-      parade.offset += (parade.target - parade.offset) * (1 - Math.exp(-dt * PARADE.follow));
-    }
     if (dt > 0) {
       const speed = (parade.offset - (parade.last ?? parade.offset)) / dt;
       parade.vel += (speed - parade.vel) * (1 - Math.exp(-dt * 10));
@@ -1139,8 +1150,7 @@ export default class CoffretReveal {
         const dx = e.clientX - slide.x;
         const dt = Math.max(1, e.timeStamp - slide.t) / 1000;
         const step = -dx / parade.spacingPx;
-        parade.offset += step;
-        parade.target = parade.offset;
+        this.aimParade(parade.target + step);
         slide.speed = slide.speed * 0.6 + (step / dt) * 0.4;
         slide.x = e.clientX;
         slide.t = e.timeStamp;
@@ -1211,7 +1221,6 @@ export default class CoffretReveal {
       if (!this.current) {
         if (this.p < ARRIVED) return;
         slide = { prod: pick(e), speed: 0, startX: e.clientX, startY: e.clientY, t: e.timeStamp, x: e.clientX };
-        parade.dragging = true;
         canvas.setPointerCapture(e.pointerId);
         canvas.style.cursor = 'grabbing';
         setHovered(null);
@@ -1228,7 +1237,6 @@ export default class CoffretReveal {
       if (slide) {
         const { prod, speed, startX, startY } = slide;
         slide = null;
-        parade.dragging = false;
         canvas.style.cursor = prod ? 'pointer' : 'grab';
         dragged = Math.hypot(e.clientX - startX, e.clientY - startY) >= 6;
         // presque pas bougé : un clic ; le produit central ouvre sa fiche,
@@ -1242,7 +1250,7 @@ export default class CoffretReveal {
           return;
         }
         // élan, puis calage sur un produit
-        parade.target = Math.round(parade.offset + gsap.utils.clamp(-3, 3, speed * PARADE.flick));
+        this.aimParade(Math.round(parade.target + gsap.utils.clamp(-3, 3, speed * PARADE.flick)));
         return;
       }
       if (!drag) return;
@@ -1283,11 +1291,11 @@ export default class CoffretReveal {
         e.preventDefault();
         const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
         const lines = e.deltaMode === 1 ? 40 : 1;
-        parade.target += (delta * lines) / parade.spacingPx;
+        this.aimParade(parade.target + (delta * lines) / parade.spacingPx);
         const dir = Math.sign(delta);
         clearTimeout(snap);
         snap = setTimeout(() => {
-          parade.target = Math.round(parade.target + dir * PARADE.wheel.bias);
+          this.aimParade(Math.round(parade.target + dir * PARADE.wheel.bias));
         }, PARADE.wheel.snap);
       },
       { passive: false },

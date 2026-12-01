@@ -32,7 +32,10 @@ Ce qui change, dans `src/scripts/CoffretReveal.js` et `_coffret-reveal.scss` :
   leur place à l'écran, plus une dérive lente propre à chacun et une
   légère bascule avant-arrière, comme sur agrumeafarm.it) ; glisser,
   molette (verticale comprise : la page n'a rien d'autre à défiler) et
-  flèches, avec élan, calage sur le produit le plus proche ; pendant le
+  flèches, avec élan, calage sur le produit le plus proche ; tout passe par
+  une cible que l'avancement rejoint (`gsap.quickTo`, `PARADE.scrub`) :
+  1,2 s en expo.out, le réglage Lenis relevé dans les sources
+  d'agrumeafarm.it ; pendant le
   mouvement les produits penchent et tournent un peu (vitesse lissée).
   Le texte s'efface (`is-parade`, retiré à la fermeture seulement quand les
   produits sont rentrés, coffret remonté), en glissant vers la gauche ;
