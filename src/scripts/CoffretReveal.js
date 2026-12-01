@@ -201,6 +201,28 @@ const lapAngle = (t) => {
   return Math.PI * 2 * u - Math.sin(Math.PI * 2 * u);
 };
 
+// Qualité adaptée à la machine (adaptQuality) : du plus beau au plus léger,
+// densité de pixels (plafonnée à celle de l'écran) et part de la taille des
+// cartes d'ombre ; rien qui recompile les shaders (antialiasing et type
+// d'ombres restent). On descend d'un cran quand la médiane du temps entre
+// deux images, sur window images (ou span ms, au moins 10 images : une
+// machine à 5 images/s n'attend pas 12 s), dépasse budget (ms, ≈ 45
+// images/s) ; un
+// cran qui ne fait pas gagner 10 % est annulé, et l'on s'arrête là (limite
+// ailleurs : processeur, fréquence plafonnée par le navigateur). ?qualite=n
+// dans l'URL fige le niveau n (comparaisons).
+const QUALITY = {
+  budget: 22,
+  levels: [
+    { pixelRatio: 2, shadow: 1 },
+    { pixelRatio: 1.5, shadow: 1 },
+    { pixelRatio: 1, shadow: 0.5 },
+    { pixelRatio: 0.75, shadow: 0.5 },
+  ],
+  span: 2000,
+  window: 60,
+};
+
 const SCROLL_KEYS = [' ', 'ArrowDown', 'ArrowUp', 'End', 'Home', 'PageDown', 'PageUp'];
 
 const clamp = (v) => Math.min(1, Math.max(0, v));
@@ -290,7 +312,16 @@ export default class CoffretReveal {
       this.visible = entry.isIntersecting;
     }).observe(container);
 
-    this.init().catch((error) => console.error('Coffret 3D :', error));
+    this.init().catch((error) => {
+      console.error('Coffret 3D :', error);
+      this.ready();
+    });
+  }
+
+  /* Fin du chargement : le loader s'efface, la scène apparaît. */
+  ready() {
+    this.container.classList.add('is-ready');
+    this.stage.removeAttribute('aria-busy');
   }
 
   async init() {
@@ -450,15 +481,166 @@ export default class CoffretReveal {
       y: new THREE.Vector3(0, 1, 0),
     };
 
+    // qualité : niveau figé par l'URL, sinon ajusté en cours de route
+    const forced = Number.parseInt(new URLSearchParams(window.location.search).get('qualite'), 10);
+    const fixed = forced >= 0 && forced < QUALITY.levels.length;
+    this.quality = { fixed, level: 0, samples: [] };
+    this.setQuality(fixed ? forced : 0);
+
+    // préchauffage, derrière le loader (canvas encore masqué)
+    await this.warmUp();
     new ResizeObserver(() => this.resize()).observe(this.stage);
     this.resize();
+    // une image tout visible, hors de la vue (canvas masqué) : géométries
+    // et cartes d'ombre envoyées à la carte graphique ; la boucle rend
+    // ensuite l'état réel
+    this.unveiled(() => this.renderer.render(scene, this.camera));
     this.bindPointer();
 
     const loop = (t) => {
       requestAnimationFrame(loop);
-      if (this.visible) this.render(t / 1000);
+      if (!this.visible) {
+        this.quality.last = null;
+        return;
+      }
+      this.render(t / 1000);
+      this.adaptQuality(t);
     };
-    requestAnimationFrame(loop);
+    requestAnimationFrame((t) => {
+      loop(t);
+      this.ready();
+    });
+    // ingrédients et tube ouvert des fiches, chargés à part : préchauffés
+    // à leur arrivée, plutôt qu'à leur première apparition
+    this.warmUpExtras().catch((error) => console.error('Coffret 3D :', error));
+  }
+
+  /* Exécute fn avec toute la scène visible, le temps d'un appel synchrone
+     (la boucle de rendu ne voit jamais cet état). */
+  unveiled(fn) {
+    const hidden = [];
+    this.scene.traverse((o) => {
+      if (o.visible) return;
+      hidden.push(o);
+      o.visible = true;
+    });
+    try {
+      return fn();
+    } finally {
+      hidden.forEach((o) => {
+        o.visible = false;
+      });
+    }
+  }
+
+  /* Préchauffage : shaders compilés et textures envoyées à la carte
+     graphique avant la première image visible. Sinon chaque élément les
+     prépare à sa première apparition (décor des fiches, tube ouvert…) :
+     une saccade en pleine animation, longue sur une petite carte
+     graphique. Deux jeux de shaders par matériau : le nombre de lumières
+     en fait partie, et celles du décor des fiches ne comptent que quand
+     il est visible. compileAsync compile en parallèle si le navigateur le
+     permet (KHR_parallel_shader_compile) : le loader continue de tourner. */
+  async warmUp() {
+    const { camera, renderer, scene } = this;
+    await this.unveiled(() => renderer.compileAsync(scene, camera));
+    await renderer.compileAsync(scene, camera);
+    this.uploadTextures(scene);
+  }
+
+  /* Préchauffage des modèles chargés après la scène : ingrédients des
+     fiches (copiés à l'affichage, d'où des copies réglées comme elles) et
+     spirale du tube ouvert. Ils n'apparaissent qu'avec le décor des
+     fiches : compilés avec ses lumières. */
+  async warmUpExtras() {
+    await Promise.all([this.ingredients.ready, this.opening.ready]);
+    const { THREE, camera, renderer, scene } = this;
+    const extras = new THREE.Group();
+    Object.values(this.ingredients.models).forEach(({ node }) => {
+      const copy = node.clone();
+      copy.traverse((o) => {
+        if (!o.isMesh) return;
+        o.castShadow = true;
+        o.receiveShadow = false;
+      });
+      extras.add(copy);
+    });
+    await this.unveiled(() => renderer.compileAsync(extras, camera, scene));
+    await this.unveiled(() => renderer.compileAsync(scene, camera));
+    this.uploadTextures(extras);
+    this.uploadTextures(scene);
+  }
+
+  /* Textures des matériaux sous root envoyées à la carte graphique (sans
+     effet sur celles qui y sont déjà). */
+  uploadTextures(root) {
+    root.traverse((o) => {
+      [o.material].flat().forEach((material) => {
+        if (!material) return;
+        Object.values(material).forEach((value) => value?.isTexture && this.renderer.initTexture(value));
+      });
+    });
+  }
+
+  /* Niveau de qualité (QUALITY.levels) : densité de pixels et cartes
+     d'ombre, réallouées à leur nouvelle taille au prochain rendu. */
+  setQuality(level) {
+    const { pixelRatio, shadow } = this.qualityOf(level);
+    this.quality.level = level;
+    this.renderer.setPixelRatio(pixelRatio);
+    this.scene.traverse((o) => {
+      if (!o.isLight || !o.castShadow) return;
+      o.userData.shadowSize ??= o.shadow.mapSize.x;
+      const size = o.userData.shadowSize * shadow;
+      if (o.shadow.mapSize.x === size) return;
+      o.shadow.mapSize.set(size, size);
+      o.shadow.map?.dispose();
+      o.shadow.map = null;
+    });
+    if (level) console.info(`Coffret 3D : qualité ${level} (pixels × ${pixelRatio}, ombres × ${shadow})`);
+  }
+
+  /* Réglages effectifs d'un niveau, densité plafonnée à celle de l'écran. */
+  qualityOf(level) {
+    const { pixelRatio, shadow } = QUALITY.levels[level];
+    return { pixelRatio: Math.min(window.devicePixelRatio, pixelRatio), shadow };
+  }
+
+  /* Mesure du temps entre deux images (pauses écartées : scène hors
+     écran, onglet en arrière-plan, au-delà d'une seconde) et descente d'un cran si besoin ; voir
+     QUALITY. Les niveaux sans effet sur cet écran sont sautés (densité
+     déjà à 1, par exemple). */
+  adaptQuality(t) {
+    const q = this.quality;
+    if (q.fixed) return;
+    const dt = t - (q.last ?? t);
+    q.last = t;
+    if (dt > 0 && dt < 1000) {
+      q.samples.push(dt);
+      q.span = (q.span ?? 0) + dt;
+    }
+    if (q.samples.length < QUALITY.window && (q.span < QUALITY.span || q.samples.length < 10)) return;
+    const median = q.samples.sort((a, b) => a - b)[q.samples.length >> 1];
+    q.samples = [];
+    q.span = 0;
+    // le cran précédent n'a rien fait gagner : annulé, on en reste là
+    if (q.before && median > q.before * 0.9) {
+      this.setQuality(q.previous);
+      q.fixed = true;
+      return;
+    }
+    q.before = null;
+    if (median <= QUALITY.budget) return;
+    const now = JSON.stringify(this.qualityOf(q.level));
+    let next = q.level + 1;
+    while (next < QUALITY.levels.length && JSON.stringify(this.qualityOf(next)) === now) next++;
+    if (next >= QUALITY.levels.length) {
+      q.fixed = true;
+      return;
+    }
+    q.before = median;
+    q.previous = q.level;
+    this.setQuality(next);
   }
 
   /* Avancement de la scène : le couvercle, puis la suite. */

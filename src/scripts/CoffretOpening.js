@@ -235,7 +235,8 @@ export default class CoffretOpening {
           return models;
         })
       : Promise.resolve({});
-    Promise.all([this.ingredients.ready, realistic]).then(([, models]) => {
+    // ready : spirale construite (préchauffage, CoffretReveal.warmUpExtras)
+    this.ready = Promise.all([this.ingredients.ready, realistic]).then(([, models]) => {
       this.realistic = models;
       this.buildSpiral();
     });

@@ -59,14 +59,30 @@
     }
   }
 
+  // scène chargée et préchauffée (CoffretReveal.js) : le loader laisse
+  // place au coffret
+  &.is-ready {
+    .CoffretReveal-canvas {
+      opacity: 1;
+    }
+
+    .CoffretReveal-loader {
+      opacity: 0;
+      visibility: hidden;
+    }
+  }
+
   // Grand écran : la scène couvre toute la section, le texte occupe la
   // colonne de droite (le JS cadre le coffret dans celle de gauche).
+  // --CoffretReveal-gutter : marge à droite (très grand écran), reprise par
+  // le loader
   &-inner {
+    --CoffretReveal-gutter: max(0rem, (100vw - 144rem) / 2);
     display: grid;
     grid-template-columns: 1fr minmax(40rem, 41%);
     height: 100svh;
     min-height: 60rem;
-    padding-right: max(0rem, (100vw - 144rem) / 2);
+    padding-right: var(--CoffretReveal-gutter);
     position: relative;
 
     @include less-than(899px) {
@@ -292,9 +308,44 @@
     display: block;
     height: 100%;
     inset: 0;
+    opacity: 0;
     position: absolute;
     touch-action: pan-y;
+    transition: opacity 0.6s;
     width: 100%;
+  }
+
+  // au milieu de la colonne de gauche (grand écran), là où le JS cadre le
+  // coffret fermé ; au milieu de la scène sur mobile. À droite : la marge
+  // et la colonne de texte de la grille (minmax(40rem, 41%) de la largeur
+  // hors marge ; ici 100 % est la section entière)
+  &-loader {
+    align-items: center;
+    display: flex;
+    inset: 0 calc(var(--CoffretReveal-gutter) + max(40rem, (100% - var(--CoffretReveal-gutter)) * 0.41)) 0 0;
+    justify-content: center;
+    pointer-events: none;
+    position: absolute;
+    transition:
+      opacity 0.4s,
+      visibility 0.4s;
+
+    @include less-than(899px) {
+      inset: 0;
+    }
+  }
+
+  &-spinner {
+    animation: CoffretReveal-spin 0.9s linear infinite;
+    border: 0.2rem solid rgba($color-violet-cta, 0.15);
+    border-radius: 50%;
+    border-top-color: $color-violet-cta;
+    height: 4.8rem;
+    width: 4.8rem;
+
+    @media (prefers-reduced-motion: reduce) {
+      animation-duration: 3s;
+    }
   }
 
   &-names {
@@ -514,5 +565,11 @@
       outline: 2px solid $color-violet-cta;
       outline-offset: 3px;
     }
+  }
+}
+
+@keyframes CoffretReveal-spin {
+  to {
+    transform: rotate(1turn);
   }
 }

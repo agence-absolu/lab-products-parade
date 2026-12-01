@@ -17,7 +17,9 @@ bandeau ni section suivante : la page est cette seule section, haute d'un
 écran. Le contexte, le modèle Blender, les fiches, les ingrédients et le
 décor sont documentés dans le `CLAUDE.md` de before-after : les fichiers
 `CoffretIngredients.js`, `CoffretOpening.js`, `CoffretSet.js`,
-`coffretProducts.js` et les `.glb` en sont des copies inchangées.
+`coffretProducts.js` et les `.glb` en sont des copies inchangées (à un
+détail près : `CoffretOpening.ready`, promesse de la spirale construite,
+pour le préchauffage).
 
 Ce qui change, dans `src/scripts/CoffretReveal.js` et `_coffret-reveal.scss` :
 
@@ -56,6 +58,18 @@ Ce qui change, dans `src/scripts/CoffretReveal.js` et `_coffret-reveal.scss` :
   clavier). Clic
   sur un produit de côté : il vient au centre. Le défilé suit la fiche
   (caché) pour qu'à la fermeture le produit soit au centre.
+
+Ce qui s'ajoute, pour les PC modestes :
+
+- **loader** (`is-ready`) tant que la scène n'est pas chargée et
+  **préchauffée** (`warmUp`) : shaders compilés pour les deux jeux de
+  lumières (décor des fiches caché ou visible), textures et géométries
+  envoyées à la carte graphique ; ingrédients et tube ouvert, chargés à
+  part, préchauffés à leur arrivée (`warmUpExtras`) ;
+- **qualité adaptée** (`QUALITY`, `adaptQuality`) : densité de pixels et
+  taille des cartes d'ombre baissent par crans si la médiane du temps
+  entre images dépasse 22 ms ; un cran sans gain est annulé. `?qualite=n`
+  fige un niveau (0 à 3) pour comparer.
 
 Publication protégée par mot de passe comme before-after (même workflow,
 même raison : modèles et police Roxborough du client dans un dépôt public).

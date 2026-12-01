@@ -43,9 +43,15 @@
 
           <!-- Décor en WebGL (CoffretReveal.js, modèle coffret-40-ans.glb) ;
                le texte ci-dessus présente le coffret. -->
-          <div class="CoffretReveal-stage" data-coffret="stage">
+          <div class="CoffretReveal-stage" data-coffret="stage" aria-busy="true">
             <!-- Noms des produits : boutons qui ouvrent leur fiche. -->
             <div class="CoffretReveal-names" data-coffret="names"></div>
+            <!-- Loader : jusqu'à ce que la scène soit chargée et préchauffée
+                 (is-ready, CoffretReveal.js), là où apparaîtra le coffret. -->
+            <div class="CoffretReveal-loader" role="status">
+              <span class="CoffretReveal-spinner" aria-hidden="true"></span>
+              <span class="visually-hidden">Chargement du coffret…</span>
+            </div>
           </div>
 
           <!-- Défilé ouvert (grand écran) : le texte s'est effacé, ce bouton
