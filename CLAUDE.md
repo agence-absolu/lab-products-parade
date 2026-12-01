@@ -61,15 +61,26 @@ Ce qui change, dans `src/scripts/CoffretReveal.js` et `_coffret-reveal.scss` :
 
 Ce qui s'ajoute, pour les PC modestes :
 
-- **loader** (`is-ready`) tant que la scène n'est pas chargée et
-  **préchauffée** (`warmUp`) : shaders compilés pour les deux jeux de
+- **loader pleine page**, noir, boîte de sel blanche qui se remplit avec
+  l'avancement (`progress`), tant que la scène n'est pas chargée
+  et **préchauffée** (`warmUp`) : shaders compilés pour les deux jeux de
   lumières (décor des fiches caché ou visible), textures et géométries
   envoyées à la carte graphique ; ingrédients et tube ouvert, chargés à
   part, préchauffés à leur arrivée (`warmUpExtras`) ;
-- **qualité adaptée** (`QUALITY`, `adaptQuality`) : densité de pixels et
-  taille des cartes d'ombre baissent par crans si la médiane du temps
-  entre images dépasse 22 ms ; un cran sans gain est annulé. `?qualite=n`
-  fige un niveau (0 à 3) pour comparer.
+- **calage du défilé** (`settleParade`) à la fin d'un geste (molette
+  arrêtée, lâcher sans élan) : courbe de Hermite partant de la vitesse du
+  moment, au lieu de relancer le scrub (son expo.out repartait à pleine
+  vitesse : à-coup quand on s'arrêtait entre deux produits) ;
+- **rendu ménagé** : coffret fermé et immobile, plus aucune image
+  (`resting`) ; page sans le focus, une image sur deux ;
+- **qualité** (`QUALITY`) : niveau 0 fixe par défaut, `?qualite=n` en fige
+  un autre (0 à 2). L'ajustement automatique (`adaptQuality`, densité de
+  pixels et cartes d'ombre par crans) ne joue qu'avec `?qualite=auto` :
+  sa première version, active par défaut, faisait sauter la scène chez
+  la cheffe de groupe (2026-12-01) alors que `?qualite=0` était parfait.
+  Corrigé depuis (changement avant le rendu, mesure page active et après
+  préchauffage, deux mesures lentes d'affilée, plus de niveau 0,75 trop
+  flou), à valider avant de le remettre par défaut.
 
 Publication protégée par mot de passe comme before-after (même workflow,
 même raison : modèles et police Roxborough du client dans un dépôt public).

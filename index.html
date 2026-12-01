@@ -8,6 +8,19 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&display=swap" />
+    <!-- Loader opérant avant la feuille de styles (injectée par le JS en
+         développement) : sinon le texte brut s'affiche un instant. -->
+    <style>
+      .CoffretReveal-loader {
+        align-items: center;
+        background-color: #151617;
+        display: flex;
+        inset: 0;
+        justify-content: center;
+        position: fixed;
+        z-index: 10;
+      }
+    </style>
     <script type="module" src="/src/main.js"></script>
   </head>
   <body>
@@ -19,6 +32,31 @@
         (nœud 89:4260). Scène Three.js : voir CoffretReveal.js.
       -->
       <section class="CoffretReveal" data-coffret="container" aria-labelledby="CoffretReveal-title">
+        <!-- Loader pleine page : jusqu'à ce que la scène soit chargée et
+             préchauffée (is-ready, CoffretReveal.js). Le tube de sel se
+             remplit avec l'avancement (--CoffretReveal-progress). En tête
+             de section et stylé dès le <head> : il couvre la page avant
+             même la feuille de styles. -->
+        <div class="CoffretReveal-loader" role="status">
+          <svg class="CoffretReveal-saltBox" viewBox="0 0 40 60" width="50" height="75" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true">
+            <clipPath id="CoffretReveal-saltBoxInside">
+              <path d="M8.5 19A11.5 3 0 0 0 31.5 19V51A11.5 3 0 0 1 8.5 51Z" />
+            </clipPath>
+            <!-- contenu : rempli, avec sa surface (ellipse), qui monte ; vide
+                 par défaut (transform), avant la feuille de styles -->
+            <g clip-path="url(#CoffretReveal-saltBoxInside)" stroke="none">
+              <g class="CoffretReveal-saltBoxFill" transform="translate(0 44)">
+                <rect x="4" y="14" width="32" height="46" fill="#fff" />
+                <ellipse cx="20" cy="14" rx="11.5" ry="3" fill="#bdbbb8" />
+              </g>
+            </g>
+            <!-- tube : dessus, flancs, fond, bord du bouchon -->
+            <ellipse cx="20" cy="10" rx="14" ry="4" />
+            <path d="M6 10V52A14 4 0 0 0 34 52V10M6 16A14 4 0 0 0 34 16" />
+          </svg>
+          <span class="visually-hidden">Chargement du coffret…</span>
+        </div>
+
         <div class="CoffretReveal-inner">
           <div class="CoffretReveal-text">
             <h2 class="CoffretReveal-title" id="CoffretReveal-title">
@@ -46,12 +84,6 @@
           <div class="CoffretReveal-stage" data-coffret="stage" aria-busy="true">
             <!-- Noms des produits : boutons qui ouvrent leur fiche. -->
             <div class="CoffretReveal-names" data-coffret="names"></div>
-            <!-- Loader : jusqu'à ce que la scène soit chargée et préchauffée
-                 (is-ready, CoffretReveal.js), là où apparaîtra le coffret. -->
-            <div class="CoffretReveal-loader" role="status">
-              <span class="CoffretReveal-spinner" aria-hidden="true"></span>
-              <span class="visually-hidden">Chargement du coffret…</span>
-            </div>
           </div>
 
           <!-- Défilé ouvert (grand écran) : le texte s'est effacé, ce bouton
