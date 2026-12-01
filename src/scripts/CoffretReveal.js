@@ -888,10 +888,12 @@ export default class CoffretReveal {
       )
       .add(comp);
     lid.rotation.z = -0.18 * Math.sin(Math.PI * slide);
-    // entrouvert au survol : le bord gauche se soulève
+    // entrouvert au survol : le bord droit se soulève, du côté du texte et
+    // de son bouton (rotation positive autour de Z : +X, la droite de
+    // l'écran, monte) ; la levée garde le bord gauche hors de la boîte
     const tease = this.state.tease * (1 - lift);
     lid.position.y += 0.012 * tease;
-    lid.rotation.z -= 0.05 * tease;
+    lid.rotation.z += 0.05 * tease;
 
     // 2. et 3. produits
     const camQ = camera.quaternion;
