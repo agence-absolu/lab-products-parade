@@ -432,18 +432,25 @@
   }
 
   // les deux flèches se partagent la barre ; « suivant » calée à droite
+  // fond au survol ajusté au nom (largeur du contenu, rétrécie s'il faut
+  // passer à la ligne) ; le suivant calé à droite, contre la croix.
+  // Padding plus court côté flèche : le glyphe « → » a ~1,4 px de vide de
+  // chaque côté et, fin et bas, il laisse l'arrondi plus creux qu'un mot ;
+  // à padding égal, la flèche paraissait plus loin du bord que le texte
   &-panelArrow {
-    flex: 1 1 0;
+    flex: 0 1 auto;
     font-size: 1.3rem;
     font-weight: 700;
     gap: 0.6rem;
     line-height: 1.2;
     min-width: 0;
-    padding: 0.8rem 1rem;
+    padding: 0.8rem 1.2rem 0.8rem 0.8rem;
     text-align: left;
 
     & + & {
       justify-content: flex-end;
+      margin-left: auto;
+      padding: 0.8rem 0.8rem 0.8rem 1.2rem;
       text-align: right;
     }
   }
@@ -458,7 +465,6 @@
     height: 4.4rem;
     justify-content: center;
     line-height: 1;
-    margin-left: auto;
     width: 4.4rem;
   }
 
