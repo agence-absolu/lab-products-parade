@@ -19,7 +19,10 @@ décor sont documentés dans le `CLAUDE.md` de before-after : les fichiers
 `CoffretIngredients.js`, `CoffretOpening.js`, `CoffretSet.js`,
 `coffretProducts.js` et les `.glb` en sont des copies inchangées (à un
 détail près : `CoffretOpening.ready`, promesse de la spirale construite,
-pour le préchauffage).
+pour le préchauffage). `CoffretIngredients.js` et `piment-charles.glb`
+reprennent before-after au commit ac84d89 : piments et rondelles de
+Charles sur la fiche Tex-Mex, ingrédients d'un même rang qui se heurtent.
+Pour resynchroniser, recopier ces fichiers tels quels.
 
 Ce qui change, dans `src/scripts/CoffretReveal.js` et `_coffret-reveal.scss` :
 
