@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Défilé des produits — 40 ans Le Guérandais</title>
+    <meta name="description" content="Le coffret des 40 ans du Guérandais s’ouvre sur un défilé de ses produits en grand." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&display=swap" />
+    <script type="module" src="/src/main.js"></script>
+  </head>
+  <body>
+    <main>
+      <!--
+        Jeu des 40 ans (Figma « Terre de sel - AO Website », nœud 83:4133) :
+        coffret fermé à gauche, texte à droite. À l'ouverture, le texte
+        s'efface et les produits sortent du coffret pour défiler en grand
+        (nœud 89:4260). Scène Three.js : voir CoffretReveal.js.
+      -->
+      <section class="CoffretReveal" data-coffret="container" aria-labelledby="CoffretReveal-title">
+        <div class="CoffretReveal-inner">
+          <div class="CoffretReveal-text">
+            <h2 class="CoffretReveal-title" id="CoffretReveal-title">
+              40 ans de sel
+              <span class="CoffretReveal-titleEnd">à gagner</span>
+            </h2>
+            <div class="CoffretReveal-body">
+              <p class="CoffretReveal-lead">Un QR code sur le packaging de votre sel, une inscription sur la page du jeu… et peut-être 40 ans de sel à la clé. Chaque année, Le Guérandais enverra au gagnant un coffret réunissant toutes les nouveautés de la marque et ses produits iconiques, en quantité suffisante pour tenir l’année.</p>
+              <!-- CTA fictif : la page du jeu n'existe pas encore. -->
+              <div class="CoffretReveal-actions">
+                <a class="CoffretReveal-cta" href="#jeu">Je tente ma chance</a>
+                <!-- Ouvre ou referme le couvercle (CoffretReveal.js). Les deux
+                     libellés sont superposés : le bouton garde la largeur du
+                     plus long, le texte ne saute pas à la bascule. -->
+                <button class="CoffretReveal-toggle" type="button" data-coffret="toggle">
+                  <span class="CoffretReveal-toggleLabel">Ouvrir le coffret</span>
+                  <span class="CoffretReveal-toggleLabel">Refermer le coffret</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Décor en WebGL (CoffretReveal.js, modèle coffret-40-ans.glb) ;
+               le texte ci-dessus présente le coffret. -->
+          <div class="CoffretReveal-stage" data-coffret="stage">
+            <!-- Noms des produits : boutons qui ouvrent leur fiche. -->
+            <div class="CoffretReveal-names" data-coffret="names"></div>
+          </div>
+
+          <!-- Défilé ouvert (grand écran) : le texte s'est effacé, ce bouton
+               referme le coffret. -->
+          <button class="CoffretReveal-close" type="button" data-coffret="close-box">Fermer le coffret</button>
+
+          <!-- Fiche d'un produit : le produit agrandi à gauche (3D), ce volet
+               à droite. Contenu posé par CoffretReveal.js depuis
+               coffretProducts.js. -->
+          <aside class="CoffretReveal-panel" id="CoffretReveal-panel" data-coffret="panel" role="dialog" aria-modal="true" aria-labelledby="CoffretReveal-panelTitle" hidden>
+            <div class="CoffretReveal-panelBar">
+              <button class="CoffretReveal-panelArrow" type="button" data-coffret="prev"><span aria-hidden="true">←</span><span class="CoffretReveal-panelArrowLabel" data-coffret="prev-label"></span></button>
+              <button class="CoffretReveal-panelArrow" type="button" data-coffret="next"><span class="CoffretReveal-panelArrowLabel" data-coffret="next-label"></span><span aria-hidden="true">→</span></button>
+              <button class="CoffretReveal-panelClose" type="button" data-coffret="close" aria-label="Fermer la fiche">×</button>
+            </div>
+            <div class="CoffretReveal-panelBody" data-coffret="panel-body"></div>
+          </aside>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

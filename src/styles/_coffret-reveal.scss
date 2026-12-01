@@ -1,0 +1,518 @@
+@use "variables" as *;
+
+// Jeu des 40 ans, d'après la maquette (Figma « Terre de sel - AO Website »,
+// nœud 83:4133) : coffret fermé à gauche, texte à droite sur fond sable. Au
+// clic (bouton ou boîte), le texte s'efface et les produits sortent du
+// coffret pour défiler en grand sur toute la largeur (nœud 89:4260).
+// La scène 3D est en Three.js (CoffretReveal.js).
+.CoffretReveal {
+  background-color: $color-sand;
+  color: $color-black;
+  overflow: clip;
+  position: relative;
+
+  // défilé (grand écran) : la colonne de texte laisse toute la place aux
+  // produits, en fondu vers la droite ; à la fermeture (le JS retire
+  // is-parade une fois le coffret remonté), elle revient en glissant vers
+  // la gauche, le titre d'abord, le paragraphe juste après
+  &.is-parade {
+    @media screen and (min-width: 900px) {
+      .CoffretReveal-text {
+        pointer-events: none;
+      }
+
+      .CoffretReveal-title,
+      .CoffretReveal-body {
+        opacity: 0;
+        transform: translateX(10rem);
+        transition-delay: 0s;
+        transition-duration: 0.4s, 0.6s;
+      }
+    }
+  }
+
+  // coffret ouvert (grand écran) : le bouton du bas le referme. Il arrive
+  // avec les produits (is-arrived, posé par le JS), revient vite à la
+  // fermeture d'une fiche (is-viewing retiré dès le clic) et part dès le
+  // clic sur « Fermer » (is-open retiré)
+  &.is-open.is-arrived:not(.is-viewing) {
+    @media screen and (min-width: 900px) {
+      .CoffretReveal-close {
+        opacity: 1;
+        pointer-events: auto;
+        transform: translateX(-50%);
+        transition-delay: 0.2s;
+      }
+    }
+  }
+
+  // fiche produit ouverte : le produit prend la place du défilé
+  &.is-detail {
+    // le scroll est bloqué : la scène prend aussi les glissers verticaux
+    // (bascule du produit), y compris au doigt
+    .CoffretReveal-canvas {
+      touch-action: none;
+    }
+
+    .CoffretReveal-text {
+      opacity: 0;
+    }
+  }
+
+  // Grand écran : la scène couvre toute la section, le texte occupe la
+  // colonne de droite (le JS cadre le coffret dans celle de gauche).
+  &-inner {
+    display: grid;
+    grid-template-columns: 1fr minmax(40rem, 41%);
+    height: 100svh;
+    min-height: 60rem;
+    padding-right: max(0rem, (100vw - 144rem) / 2);
+    position: relative;
+
+    @include less-than(899px) {
+      display: flex;
+      flex-direction: column;
+    }
+  }
+
+  // Au-dessus de la scène : le couvercle peut passer derrière le texte.
+  &-text {
+    align-self: center;
+    display: flex;
+    flex-direction: column;
+    gap: 3rem;
+    grid-column: 2;
+    // à droite, juste ce qu'il faut pour garder les deux CTA sur une ligne
+    padding: 0 4rem 0 8rem;
+    position: relative;
+    transition:
+      opacity 0.5s,
+      transform 0.6s $ease-reveal;
+    z-index: 1;
+
+    @include less-than(1199px) {
+      padding: 0 4rem;
+    }
+
+    @include less-than(899px) {
+      gap: 1.6rem;
+      margin-inline: auto;
+      max-width: calc(100% - 4rem);
+      padding: 4rem 0 0;
+      width: 60rem;
+    }
+  }
+
+  // fondu latéral du défilé (voir is-parade)
+  &-title,
+  &-body {
+    transition:
+      opacity 0.7s,
+      transform 1s $ease-reveal;
+  }
+
+  // « 40 ans de sel » en Roxborough, « à gagner » en Montserrat dessous
+  &-title {
+    font-family: $font-family-roxborough;
+    font-size: clamp(3.6rem, 3.75vw, 5.4rem);
+    font-weight: 800;
+    line-height: 0.93;
+  }
+
+  &-titleEnd {
+    display: block;
+    font-family: $font-family-montserrat;
+    font-size: 0.7em;
+    font-weight: $font-weight--bold;
+    line-height: 1.29;
+  }
+
+  // paragraphe précédé du filet du thème (detail-para)
+  &-body {
+    padding-left: 5rem;
+    position: relative;
+    transition-delay: 0.12s;
+
+    &::before {
+      background: url("../assets/images/detail-para.svg") no-repeat;
+      content: "";
+      height: 2rem;
+      left: 0;
+      position: absolute;
+      top: 0;
+      width: 3.05rem;
+    }
+
+    @include less-than(899px) {
+      padding-left: 0;
+
+      &::before {
+        display: none;
+      }
+    }
+  }
+
+  &-lead {
+    font-size: 1.6rem;
+    line-height: 1.5;
+
+    @include less-than(899px) {
+      font-size: 1.4rem;
+    }
+  }
+
+  &-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.2rem;
+    margin-top: 3rem;
+
+    @include less-than(899px) {
+      margin-top: 1.6rem;
+    }
+  }
+
+  // CTA du thème : rectangles, capitales espacées
+  &-cta,
+  &-toggle,
+  &-close {
+    align-items: center;
+    border: 1px solid $color-black;
+    cursor: pointer;
+    display: inline-flex;
+    font-family: $font-family-montserrat;
+    font-size: 1.4rem;
+    font-weight: $font-weight--demibold;
+    height: 4rem;
+    letter-spacing: 0.15em;
+    padding: 0 1.5rem;
+    transition:
+      background-color 0.3s,
+      color 0.3s;
+    white-space: nowrap;
+
+    &:focus-visible {
+      outline: 2px solid $color-violet-cta;
+      outline-offset: 3px;
+    }
+  }
+
+  &-cta {
+    background-color: $color-black;
+    color: $color-white;
+
+    &:hover,
+    &:focus-visible {
+      background-color: $color-violet-cta;
+      border-color: $color-violet-cta;
+    }
+  }
+
+  // Ouvrir / refermer le coffret : bouton secondaire, contour violet.
+  &-toggle,
+  &-close {
+    background-color: transparent;
+    border-color: $color-violet-cta;
+    color: $color-violet-cta;
+
+    &:hover,
+    &:focus-visible {
+      background-color: $color-violet-cta;
+      color: $color-white;
+    }
+  }
+
+  &-toggle {
+    display: inline-grid;
+
+    // libellés superposés : « Ouvrir », ou « Refermer » une fois ouvert ;
+    // celui qui est caché (visibility) sort aussi du nom accessible
+    .CoffretReveal-toggleLabel {
+      grid-area: 1 / 1;
+
+      & + .CoffretReveal-toggleLabel {
+        visibility: hidden;
+      }
+    }
+
+    &.is-open .CoffretReveal-toggleLabel {
+      visibility: hidden;
+
+      & + .CoffretReveal-toggleLabel {
+        visibility: inherit;
+      }
+    }
+
+    // grand écran : ouvert, le texte s'efface et « Fermer le coffret » prend
+    // le relais ; le bouton n'a que la largeur de « Ouvrir le coffret »
+    @media screen and (min-width: 900px) {
+      .CoffretReveal-toggleLabel + .CoffretReveal-toggleLabel {
+        display: none;
+      }
+    }
+  }
+
+  // sous le défilé, centré (grand écran seulement)
+  &-close {
+    background-color: rgba($color-sand, 0.85);
+    bottom: 9.4rem;
+    left: 50%;
+    opacity: 0;
+    pointer-events: none;
+    position: absolute;
+    transform: translate(-50%, 1rem);
+    transition:
+      background-color 0.3s,
+      color 0.3s,
+      opacity 0.5s,
+      transform 0.6s $ease-reveal;
+    z-index: 1;
+
+    @include less-than(899px) {
+      display: none;
+    }
+  }
+
+  // Zone de la scène WebGL ; les noms des produits sont posés par-dessus en
+  // HTML, positionnés par le JS (projection de la 3D en pixels).
+  // Grand écran : toute la section, sous la colonne de texte. Mobile : sous
+  // le texte.
+  &-stage {
+    inset: 0;
+    position: absolute;
+
+    @include less-than(899px) {
+      flex-grow: 1;
+      inset: auto;
+      position: relative;
+    }
+  }
+
+  &-canvas {
+    display: block;
+    height: 100%;
+    inset: 0;
+    position: absolute;
+    touch-action: pan-y;
+    width: 100%;
+  }
+
+  &-names {
+    inset: 0;
+    pointer-events: none;
+    position: absolute;
+  }
+
+  // noms des produits : pas affichés (le défilé se suffit), gardés pour le
+  // clavier et les lecteurs d'écran ; atteint, le produit vient au centre
+  // et s'avance, validé, il ouvre sa fiche
+  // (mêmes règles que .visually-hidden de _base.scss)
+  &-name {
+    clip-path: inset(50%);
+    height: 1px;
+    overflow: hidden;
+    position: absolute;
+    white-space: nowrap;
+    width: 1px;
+  }
+
+  // Fiche produit : volet qui entre par la droite (en haut sur mobile, au-
+  // dessus du produit). Contenu posé par CoffretReveal.js.
+  &-panel {
+    background-color: $color-white;
+    bottom: 0;
+    box-shadow: -2rem 0 6rem rgba($color-violet-dark, 0.15);
+    display: flex;
+    flex-direction: column;
+    position: absolute;
+    right: 0;
+    top: 0;
+    transform: translateX(100%);
+    transition: transform 0.6s $ease-reveal;
+    width: min(48rem, 40%);
+    z-index: 2;
+
+    &.is-open {
+      transform: none;
+    }
+
+    // fermé : vraiment masqué (le display: flex ci-dessus l'emporterait
+    // sur l'attribut hidden, le volet resterait atteignable hors champ)
+    &[hidden] {
+      display: none;
+    }
+
+    @include less-than(899px) {
+      bottom: auto;
+      height: 55%;
+      left: 0;
+      width: 100%;
+    }
+  }
+
+  &-panelBar {
+    align-items: center;
+    border-bottom: 1px solid $color-violet-lighter;
+    display: flex;
+    gap: 0.4rem;
+    padding: 1.2rem 1.6rem;
+  }
+
+  &-panelArrow,
+  &-panelClose {
+    align-items: center;
+    background: none;
+    border: 0;
+    border-radius: 10rem;
+    color: $color-violet-cta;
+    cursor: pointer;
+    display: flex;
+    transition: background-color 0.3s;
+
+    &:hover,
+    &:focus-visible {
+      background-color: $color-violet-lighter;
+    }
+
+    &:focus-visible {
+      outline: 2px solid $color-violet-cta;
+      outline-offset: 2px;
+    }
+  }
+
+  // les deux flèches se partagent la barre ; « suivant » calée à droite
+  &-panelArrow {
+    flex: 1 1 0;
+    font-size: 1.3rem;
+    font-weight: 700;
+    gap: 0.6rem;
+    line-height: 1.2;
+    min-width: 0;
+    padding: 0.8rem 1rem;
+    text-align: left;
+
+    & + & {
+      justify-content: flex-end;
+      text-align: right;
+    }
+  }
+
+  // nom du voisin en entier, sur deux lignes s'il le faut
+  &-panelArrowLabel {
+    overflow-wrap: anywhere;
+  }
+
+  &-panelClose {
+    font-size: 2.8rem;
+    height: 4.4rem;
+    justify-content: center;
+    line-height: 1;
+    margin-left: auto;
+    width: 4.4rem;
+  }
+
+  &-panelBody {
+    flex-grow: 1;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 3.2rem 4rem 4rem;
+
+    @include less-than(899px) {
+      padding: 2rem 2rem 3rem;
+    }
+  }
+
+  &-panelRange {
+    color: $color-violet;
+    font-size: 1.3rem;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+
+  &-panelTitle {
+    color: $color-violet-cta;
+    font-family: $font-family-roxborough;
+    font-size: clamp(2.4rem, 2.2vw, 3.2rem);
+    font-weight: 800;
+    line-height: 1.15;
+    margin-top: 0.8rem;
+
+    // reçoit le focus à l'ouverture (tabindex -1), sans contour
+    &:focus {
+      outline: none;
+    }
+  }
+
+  &-panelLabels {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin-top: 1.6rem;
+
+    li {
+      background-color: $color-violet-lighter;
+      border-radius: 10rem;
+      color: $color-violet-dark;
+      font-size: 1.2rem;
+      font-weight: 600;
+      padding: 0.4rem 1.2rem;
+    }
+  }
+
+  &-panelText {
+    font-size: 1.5rem;
+    margin-top: 1.6rem;
+
+    &--small {
+      font-size: 1.3rem;
+    }
+  }
+
+  &-panelHeading {
+    color: $color-violet-dark;
+    font-size: 1.3rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    margin-top: 2.4rem;
+    text-transform: uppercase;
+
+    & + .CoffretReveal-panelText {
+      margin-top: 0.6rem;
+    }
+  }
+
+  &-panelFormats {
+    font-size: 1.4rem;
+    margin-top: 0.6rem;
+
+    li + li {
+      margin-top: 0.2rem;
+    }
+  }
+
+  // CTA du thème, comme « Je tente ma chance »
+  &-panelCta {
+    align-items: center;
+    background-color: $color-black;
+    color: $color-white;
+    display: inline-flex;
+    font-size: 1.4rem;
+    font-weight: $font-weight--demibold;
+    height: 4rem;
+    letter-spacing: 0.15em;
+    margin-top: 3.2rem;
+    padding: 0 1.5rem;
+    transition: background-color 0.3s;
+
+    &:hover,
+    &:focus-visible {
+      background-color: $color-violet-cta;
+    }
+
+    &:focus-visible {
+      outline: 2px solid $color-violet-cta;
+      outline-offset: 3px;
+    }
+  }
+}

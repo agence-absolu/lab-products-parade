@@ -1,0 +1,23 @@
+// Valeurs reprises du thème Drupal Le Guérandais (helpers/_variables.scss).
+$color-black: #151617;
+$color-grey-light: #ecebe3;
+$color-sand: #ebe7e4; // fond des maquettes Terre de sel
+$color-violet: #845292;
+$color-violet-dark: #402e5c;
+$color-violet-lighter: #f1eaf4;
+$color-violet-cta: #421d58; // contour du CTA « Ouvrir le coffret » (Figma)
+$color-white: #fff;
+
+$font-family-montserrat: "Montserrat", sans-serif;
+$font-family-roxborough: "Roxborough CF", serif;
+$font-weight--regular: 400;
+$font-weight--demibold: 600;
+$font-weight--bold: 700;
+
+$ease-reveal: cubic-bezier(0.77, 0, 0.18, 1);
+
+@mixin less-than($width) {
+  @media screen and (max-width: #{$width}) {
+    @content;
+  }
+}

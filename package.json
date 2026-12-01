@@ -1,0 +1,21 @@
+{
+  "name": "products-parade",
+  "private": true,
+  "version": "0.0.1",
+  "description": "Une démo de plus dans l’univers du Lab Absolu.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "sass-embedded": "^1.108.2",
+    "vite": "^7.1.0"
+  },
+  "dependencies": {
+    "gsap": "^3.15.1",
+    "matter-js": "^0.20.0",
+    "three": "^0.181.2"
+  }
+}
