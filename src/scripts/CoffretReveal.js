@@ -60,17 +60,23 @@ import { DETAILS, SITE } from './coffretProducts.js';
 
 // Défilé, dans l'ordre (maquette 89:4260) : échelle et nom affiché. Fiche
 // (textes, page sur le site) : coffretProducts.js, même clé.
+// Échelles réglées pour un défilé homogène, d'après les tubes aromatisés
+// (354 × 147 px dans le défilé à 1440 × 780) : sel moulu (mêmes proportions,
+// plus grand) ramené à leur hauteur ; pot vanille, sachet de gros sel et
+// boîte de fleur de sel, plus larges, ramenés près de leur surface
+// (hauteur × largeur). Le défilé seulement : la fiche cadre le produit à sa
+// taille propre.
 const PRODUCTS = [
-  { key: 'moulu', name: 'Sel moulu', scale: 1 },
+  { key: 'moulu', name: 'Sel moulu', scale: 0.86 },
   { key: 'herbes', name: 'Herbes<br>bio', scale: 1 },
   { key: 'legumes', name: 'Légumes herbes<br>bio', scale: 1 },
   { key: 'piment', name: 'Piment d’Espelette<br>bio', scale: 1 },
   { key: 'texmex', name: 'Tex-Mex', scale: 1 },
   { key: 'creoles', name: 'Créoles', scale: 1 },
   { key: 'indiennes', name: 'Indiennes', scale: 1 },
-  { key: 'vanille', name: 'Fleur de sel<br>vanille', scale: 1.2 },
-  { key: 'gros-sel', name: 'Gros sel', scale: 0.75 },
-  { key: 'fleur-de-sel', name: 'Fleur de sel', scale: 1.15 },
+  { key: 'vanille', name: 'Fleur de sel<br>vanille', scale: 1.1 },
+  { key: 'gros-sel', name: 'Gros sel', scale: 0.62 },
+  { key: 'fleur-de-sel', name: 'Fleur de sel', scale: 1 },
 ];
 
 // Part du couvercle dans p, et durées (s) : couvercle à l'ouverture et à la
