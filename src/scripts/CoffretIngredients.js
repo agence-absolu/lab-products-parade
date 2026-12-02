@@ -50,8 +50,10 @@ const DISC = (key) => key.startsWith('rondelle-');
 const CHARLES = 1.2;
 // Ses matières (moins « plastique ») : textures de Charles (couleur et
 // relief, cuites dans Blender : atlas pour les rondelles, peau ridée en
-// motif répété pour le piment entier), sous un vernis cireux aux reflets
-// petits et nets (clearcoat) ; chair et graines mates. Reflets de
+// motif répété pour le piment entier), sous un vernis cireux discret aux
+// reflets doux (clearcoat) ; chair et graines mates. Vernis plus lisse et
+// plus présent (0,5, rugosité 0,08), peau plus satinée (0,45) : reflets
+// blancs sur chaque bosse, aspect mouillé, verni. Reflets de
 // l'environnement atténués (envMapIntensity, specularIntensity) : étalés sur
 // toute la peau, ils la délavaient en rose saumon ; de même un voile en
 // lumière rasante (sheen), retiré. Couleurs multipliées par celles des
@@ -59,10 +61,10 @@ const CHARLES = 1.2;
 const SKIN = {
   flesh: { roughness: 0.75 },
   skin: {
-    clearcoat: 0.5,
-    clearcoatRoughness: 0.08,
+    clearcoat: 0.3,
+    clearcoatRoughness: 0.2,
     envMapIntensity: 0.35,
-    roughness: 0.45,
+    roughness: 0.55,
     specularIntensity: 0.6,
   },
   stem: { clearcoat: 0.3, clearcoatRoughness: 0.3, color: 0x2f6315, roughness: 0.7 },
@@ -71,9 +73,9 @@ const SKIN = {
 // telle quelle, tirait vers le rose terne, marbrée comme de la viande crue.
 // Teinte rouge profond (color, linéaire : 0x8a0510) modulée par le rouge de
 // la texture, rapporté à sa moyenne (mean), à contraste réduit (contrast :
-// part des variations gardée) ; relief adouci (relief), les plis viennent
-// surtout du modèle. Les rondelles gardent l'atlas tel quel.
-const BODY = { color: [0.254, 0.0015, 0.005], contrast: 0.5, gain: 1.25, mean: 0.3945, relief: 0.5 };
+// part des variations gardée) ; relief de la texture (relief) à pleine
+// force, le vernis le suivant (clearcoatNormalMap). Les rondelles gardent l'atlas tel quel.
+const BODY = { color: [0.254, 0.0015, 0.005], contrast: 0.5, gain: 1.25, mean: 0.3945, relief: 1 };
 const DISC_YAW = 0.5;
 // Piment (modèle de landing-texmex) : longueur dans la scène (m, avant
 // SIZE). 0,25 : 0,28 fois la hauteur du tube à l'écran, la moyenne de
@@ -194,8 +196,14 @@ export default class CoffretIngredients {
       const skin = Object.fromEntries(
         Object.entries(SKIN).map(([k, v]) => [k, new THREE.MeshPhysicalMaterial({ metalness: 0, vertexColors: true, ...textures[k], ...v })]),
       );
+      // le vernis (clearcoat) a sa propre normale, celle de la géométrie
+      // sans normal map : lisse, ses reflets nets recouvraient le relief
+      // de la peau (aspect plastique). Il suit désormais le même relief.
+      skin.skin.clearcoatNormalMap = skin.skin.normalMap;
+      skin.skin.clearcoatNormalScale = skin.skin.normalScale.clone();
       const body = skin.skin.clone();
       body.normalScale = skin.skin.normalScale.clone().multiplyScalar(BODY.relief);
+      body.clearcoatNormalScale = body.normalScale.clone();
       body.onBeforeCompile = (shader) => {
         const [r, g, b] = BODY.color;
         shader.fragmentShader = shader.fragmentShader.replace(
