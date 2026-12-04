@@ -1,6 +1,7 @@
 import { gsap } from 'gsap';
 import { CustomEase } from 'gsap/CustomEase';
 import modelUrl from '../assets/models/coffret-40-ans.glb?url';
+import CoffretFocus from './CoffretFocus.js';
 import CoffretIngredients from './CoffretIngredients.js';
 import CoffretOpening from './CoffretOpening.js';
 import CoffretSet from './CoffretSet.js';
@@ -374,6 +375,8 @@ export default class CoffretReveal {
     renderer.domElement.className = 'CoffretReveal-canvas';
     this.stage.prepend(renderer.domElement);
     this.renderer = renderer;
+    // flou de premier plan des fiches à ingrédients (CoffretFocus.js)
+    this.focus = new CoffretFocus({ THREE, renderer });
 
     const scene = new THREE.Scene();
     const pmrem = new THREE.PMREMGenerator(renderer);
@@ -498,12 +501,16 @@ export default class CoffretReveal {
     // ingrédients de la fiche produit (modèles et moteur chargés à part)
     // (à l'échelle du produit le plus haut, quel que soit celui affiché)
     const ref = this.products.reduce((a, b) => (b.half > a.half ? b : a));
-    this.ingredients = new CoffretIngredients({ THREE, camera: this.camera, loader, reduce: this.reduce, ref, scene });
+    this.ingredients = new CoffretIngredients({ THREE, camera: this.camera, loader, reduce: this.reduce, ref, renderer, scene });
     // Créoles : essai d'ouverture du tube au clic, dans sa fiche
     const creoles = this.products.find((prod) => prod.key === 'creoles');
     this.opening = new CoffretOpening({ THREE, ingredients: this.ingredients, loader, prod: creoles, reduce: this.reduce, scene });
     // décor 3D des fiches, une couleur par produit
     this.set = new CoffretSet({ THREE, scene, sun });
+    // réglages de l'essai Tex-Mex et du décor (?debug, CoffretDebug.js)
+    if (new URLSearchParams(window.location.search).has('debug')) {
+      Promise.all([import('./CoffretDebug.js'), this.ingredients.ready]).then(([{ default: debug }]) => debug(this));
+    }
     this.tmp = {
       detailPos: new THREE.Vector3(),
       spin: new THREE.Quaternion(),
@@ -609,6 +616,7 @@ export default class CoffretReveal {
     });
     await this.unveiled(() => renderer.compileAsync(extras, camera, scene));
     await this.unveiled(() => renderer.compileAsync(scene, camera));
+    await this.focus.compile();
     this.uploadTextures(extras);
     this.uploadTextures(scene);
     // l'ajustement de qualité attend la fin de ce travail (adaptQuality)
@@ -1353,7 +1361,13 @@ export default class CoffretReveal {
       dt,
     );
 
-    this.renderer.render(this.scene, camera);
+    // fiche à ingrédients : flou de premier plan, mis au point sur le
+    // produit, avec l'avancement de la fiche
+    const ing = this.ingredients;
+    this.focus.render(this.scene, camera, {
+      amount: ing?.items.length ? (ing.prod?.detail ?? 0) : 0,
+      focus: camera.position.distanceTo(tmp.detailPos),
+    });
   }
 
   /* Survol : le produit avance et fait un tour sur lui-même ; clic : sa

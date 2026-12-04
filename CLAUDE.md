@@ -17,13 +17,19 @@ bandeau ni section suivante : la page est cette seule section, haute d'un
 écran. Le contexte, le modèle Blender, les fiches, les ingrédients et le
 décor sont documentés dans le `CLAUDE.md` de before-after : les fichiers
 `CoffretIngredients.js`, `CoffretOpening.js`, `CoffretSet.js`,
-`coffretProducts.js` et les `.glb` en sont des copies inchangées (à un
-détail près : `CoffretOpening.ready`, promesse de la spirale construite,
-pour le préchauffage). `CoffretIngredients.js` et `piment-charles.glb`
-reprennent before-after au commit a4adecf : piments et rondelles de
-Charles sur la fiche Tex-Mex (vernis qui suit leur relief), ingrédients
-d'un même rang qui se heurtent.
-Pour resynchroniser, recopier ces fichiers tels quels.
+`CoffretFocus.js`, `CoffretDebug.js`, `coffretProducts.js`, les `.glb` et
+les textures de toile cirée en sont des copies (à un détail près :
+`CoffretOpening.ready`, promesse de la spirale construite, pour le
+préchauffage). Repris de before-after au commit 9860a66 (2026-12-04) :
+piment ridé de Charles (`piment-ride.glb`) dans la disposition de sa
+scène, physique 3D cannon-es (à la place de matter-js), mur et sol en
+toile cirée, flou de premier plan, debugger (`?debug`). Seul écart avec
+before-after : la fiche Piment d'Espelette a aussi les piments de
+Charles (`INGREDIENTS` dans `CoffretIngredients.js`), là-bas elle garde
+le piment de landing-texmex.
+Pour resynchroniser, recopier ces fichiers tels quels, puis remettre cet
+écart ; côté `CoffretReveal.js`, reporter les branchements à la main
+(`CoffretFocus`, `renderer` passé aux ingrédients, `?debug`).
 
 Ce qui change, dans `src/scripts/CoffretReveal.js` et `_coffret-reveal.scss` :
 
